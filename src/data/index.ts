@@ -100,6 +100,8 @@ export {
 
 export { toJobPreviewPublications } from './toJobPreview'
 
+export { toJobDetailStatsPlaces } from './toJobDetailStats'
+
 export {
   EMPTY_JOBS_FILTER,
   filterOptionsFromJobs,
