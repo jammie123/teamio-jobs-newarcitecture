@@ -8,7 +8,7 @@ import { formatCzechDate } from './adStatus'
 import { HIGHLIGHTS_BY_PORTAL, portalLabel } from './portals'
 import type { Ad, Job, Placement } from './types'
 
-export type JobAdAction = 'unpublish' | 'prolong' | 'top'
+export type JobAdAction = 'unpublish' | 'prolong' | 'boost' | 'top'
 
 export function toModalAdvertisements(job: Job): JobModalAdvertisement[] {
   const createdAt = formatCzechDate(job.createdAt)
