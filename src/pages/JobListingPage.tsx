@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   EmptyJobSearch,
-  JobBulkAction,
+  JobBulkActionV2,
   JobCardV40,
-  JobDetailStatsModal,
-  JobModalChooseAds,
+  JobDetailStatsModalV2,
+  JobModalBoost,
   JobModalProlong,
   JobModalTop,
   JobModalUnpublish,
-  JobPageHeader,
+  JobPageHeaderV2,
   JobPreviewModal,
   JobsFilterV2,
   SampleJobPreviewAdvertisement,
@@ -19,6 +19,7 @@ import {
   Typography,
   jobDetailStatsFixtureForPeriod,
   type JobDetailStatsPeriod,
+  type JobDetailStatsPublicationRow,
   type JobsFilterValue,
   type LeftMenuItemData,
 } from '@teamio/starter/components'
@@ -37,9 +38,9 @@ import {
   shouldGroupUnpublishedByEndedAge,
   sortJobs,
   toJobCard,
+  toJobDetailStatsPlaces,
   toJobPreviewPublications,
   toModalAdvertisementSections,
-  toModalAdvertisements,
   toModalPlacesForAction,
   type Job,
   type JobAdAction,
@@ -94,12 +95,9 @@ const jobCardNoops = {
   onCreateAdvertisement: noop,
 }
 
-type JobModalStep = 'chooseAd' | 'places'
-
 type JobModalState = {
   job: Job
   action: JobAdAction
-  step: JobModalStep
   advertisementIds?: string[]
 }
 
@@ -130,11 +128,7 @@ function openAdAction(job: Job, action: JobAdAction): JobModalState | null {
     return null
   }
 
-  if (job.ads.length === 1) {
-    return { job, action, step: 'places', advertisementIds: [job.ads[0].id] }
-  }
-
-  return { job, action, step: 'chooseAd' }
+  return { job, action, advertisementIds: job.ads.map((ad) => ad.id) }
 }
 
 function JobCardList({
@@ -236,13 +230,9 @@ function JobCardList({
 function JobListingAdModals({
   modal,
   onClose,
-  onDismissChooseAd,
-  onSelectAd,
 }: {
   modal: JobModalState | null
   onClose: () => void
-  onDismissChooseAd: () => void
-  onSelectAd: (advertisementIds: string[]) => void
 }) {
   const selectedAds =
     modal?.advertisementIds?.flatMap((advertisementId) => {
@@ -260,19 +250,9 @@ function JobListingAdModals({
 
   return (
     <>
-      <JobModalChooseAds
-        open={modal?.step === 'chooseAd'}
-        advertisements={modal ? toModalAdvertisements(modal.job) : []}
-        onOpenChange={(open) => {
-          if (!open) {
-            onDismissChooseAd()
-          }
-        }}
-        onConfirm={onSelectAd}
-      />
       <JobModalUnpublish
         key={`unpublish-${placesKey}`}
-        open={modal?.step === 'places' && modal.action === 'unpublish'}
+        open={modal?.action === 'unpublish'}
         places={places}
         advertisementSections={advertisementSections}
         onOpenChange={(open) => {
@@ -284,7 +264,7 @@ function JobListingAdModals({
       />
       <JobModalProlong
         key={`prolong-${placesKey}`}
-        open={modal?.step === 'places' && modal.action === 'prolong'}
+        open={modal?.action === 'prolong'}
         places={places}
         advertisementSections={advertisementSections}
         onOpenChange={(open) => {
@@ -296,9 +276,17 @@ function JobListingAdModals({
       />
       <JobModalTop
         key={`top-${placesKey}`}
-        open={modal?.step === 'places' && modal.action === 'top'}
-        places={places}
-        advertisementSections={advertisementSections}
+        open={modal?.action === 'top'}
+        onOpenChange={(open) => {
+          if (!open) {
+            onClose()
+          }
+        }}
+        onConfirm={onClose}
+      />
+      <JobModalBoost
+        key={`boost-${placesKey}`}
+        open={modal?.action === 'boost'}
         onOpenChange={(open) => {
           if (!open) {
             onClose()
@@ -314,25 +302,41 @@ function JobListingDetailStatsModal({
   modal,
   onClose,
   onPeriodChange,
+  onPlaceAction,
 }: {
   modal: DetailStatsModalState | null
   onClose: () => void
   onPeriodChange: (period: JobDetailStatsPeriod) => void
+  onPlaceAction: (job: Job, action: JobAdAction, advertisementId?: string) => void
 }) {
   const fixture = modal
     ? jobDetailStatsFixtureForPeriod(modal.period, jobPublishedAt(modal.job))
     : { series: [], summary: undefined }
+  const summary = fixture.summary
+    ? { ...fixture.summary, places: modal ? toJobDetailStatsPlaces(modal.job) : [] }
+    : undefined
+
+  function handlePlaceAction(action: JobAdAction) {
+    return (place: JobDetailStatsPublicationRow) => {
+      if (modal) {
+        onPlaceAction(modal.job, action, place.advertisementId)
+      }
+    }
+  }
 
   return (
-    <JobDetailStatsModal
+    <JobDetailStatsModalV2
       jobId={modal?.job.id ?? ''}
       jobTitle={modal?.job.title}
       open={modal !== null}
       period={modal?.period ?? 'sincePublication'}
       status="ready"
       series={fixture.series}
-      summary={fixture.summary}
+      summary={summary}
       onPeriodChange={onPeriodChange}
+      onRepublish={handlePlaceAction('prolong')}
+      onExtend={handlePlaceAction('prolong')}
+      onHighlight={handlePlaceAction('top')}
       onOpenChange={(open) => {
         if (!open) {
           onClose()
@@ -408,6 +412,15 @@ export function JobListingPage() {
     setModal(openAdAction(job, action))
   }
 
+  function handlePlaceAction(job: Job, action: JobAdAction, advertisementId?: string) {
+    setDetailStats(null)
+    setModal(
+      advertisementId
+        ? { job, action, advertisementIds: [advertisementId] }
+        : openAdAction(job, action),
+    )
+  }
+
   function openDetailStats(job: Job) {
     setDetailStats({ job, period: 'sincePublication' })
   }
@@ -418,16 +431,6 @@ export function JobListingPage() {
 
   function closeModal() {
     setModal(null)
-  }
-
-  function selectAdvertisement(advertisementIds: string[]) {
-    setModal((current) =>
-      current ? { ...current, step: 'places', advertisementIds } : null,
-    )
-  }
-
-  function dismissChooseAd() {
-    setModal((current) => (current?.step === 'chooseAd' ? null : current))
   }
 
   return (
@@ -449,7 +452,7 @@ export function JobListingPage() {
             },
           }}
           pageHeader={
-            <JobPageHeader
+            <JobPageHeaderV2
               jobCount={visibleCount}
               tabCounts={{
                 open: jobsOnTab('open', filter).length,
@@ -457,14 +460,6 @@ export function JobListingPage() {
                 unpublished: jobsOnTab('unpublished', filter).length,
                 draft: jobsOnTab('draft', filter).length,
                 archived: jobsOnTab('archived', filter).length,
-              }}
-              bulkActionsActive={bulkActive}
-              onBulkActionsToggle={() => {
-                if (bulkActive) {
-                  exitBulkMode()
-                  return
-                }
-                setBulkActive(true)
               }}
             />
           }
@@ -484,16 +479,16 @@ export function JobListingPage() {
             </div>
           </div>
           <div className="tm-mx-auto tm-flex tm-w-full tm-max-w-[1300px] tm-flex-col tm-gap-4 tm-pt-6">
-            {bulkActive ? (
-              <JobBulkAction
-                selectedCount={visibleSelectedIds.length}
-                totalCount={visibleCount}
-                onSelectAllChange={handleSelectAll}
-                onArchive={exitBulkMode}
-                onTransfer={exitBulkMode}
-                onTurnOff={exitBulkMode}
-              />
-            ) : null}
+            <JobBulkActionV2
+              active={bulkActive}
+              selectedCount={visibleSelectedIds.length}
+              totalCount={visibleCount}
+              onTurnOn={() => setBulkActive(true)}
+              onSelectAllChange={handleSelectAll}
+              onArchive={exitBulkMode}
+              onTransfer={exitBulkMode}
+              onTurnOff={exitBulkMode}
+            />
             {TABS.map((item) => (
               <TabsContent key={item.value} value={item.value} className="tm-mt-0">
                 <JobCardList
@@ -513,18 +508,14 @@ export function JobListingPage() {
           </div>
         </PageTemplate>
       </Tabs>
-      <JobListingAdModals
-        modal={modal}
-        onClose={closeModal}
-        onDismissChooseAd={dismissChooseAd}
-        onSelectAd={selectAdvertisement}
-      />
+      <JobListingAdModals modal={modal} onClose={closeModal} />
       <JobListingDetailStatsModal
         modal={detailStats}
         onClose={() => setDetailStats(null)}
         onPeriodChange={(period) =>
           setDetailStats((current) => (current ? { ...current, period } : null))
         }
+        onPlaceAction={handlePlaceAction}
       />
       <JobListingPreviewModal modal={preview} onClose={() => setPreview(null)} />
     </>
