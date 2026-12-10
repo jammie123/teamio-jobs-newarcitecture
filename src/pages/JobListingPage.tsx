@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  Button,
+  Divider,
   EmptyJobSearch,
   JobBulkAction,
   JobCardV40,
@@ -9,7 +11,7 @@ import {
   JobModalProlong,
   JobModalTop,
   JobModalUnpublish,
-  JobPageHeader,
+  JobPageHeaderV2,
   JobPreviewModal,
   JobsFilterV2,
   SampleJobPreviewAdvertisement,
@@ -456,7 +458,7 @@ export function JobListingPage() {
             },
           }}
           pageHeader={
-            <JobPageHeader
+            <JobPageHeaderV2
               jobCount={visibleCount}
               tabCounts={{
                 open: jobsOnTab('open', filter).length,
@@ -465,58 +467,102 @@ export function JobListingPage() {
                 draft: jobsOnTab('draft', filter).length,
                 archived: jobsOnTab('archived', filter).length,
               }}
-              bulkActionsActive={bulkActive}
-              onBulkActionsToggle={() => {
-                if (bulkActive) {
-                  exitBulkMode()
-                  return
-                }
-                setBulkActive(true)
-              }}
             />
           }
         >
           <div className="tm--mx-6 tm--mt-6 tm-px-6">
-            <div className="tm-mx-auto tm-w-full tm-max-w-[1300px]">
-              <JobsFilterV2
-                value={filter}
-                onChange={setFilter}
-                recruiters={filterOptions.recruiters}
-                managers={filterOptions.managers}
-                departments={filterOptions.departments}
-                sortValue={sort}
-                sortOptions={sortOptions}
-                onSortChange={(next) => setSort(next as JobSortKey)}
-              />
-            </div>
-          </div>
-          <div className="tm-mx-auto tm-flex tm-w-full tm-max-w-[1300px] tm-flex-col tm-gap-4 tm-pt-6">
-            {bulkActive ? (
-              <JobBulkAction
-                selectedCount={visibleSelectedIds.length}
-                totalCount={visibleCount}
-                onSelectAllChange={handleSelectAll}
-                onArchive={exitBulkMode}
-                onTransfer={exitBulkMode}
-                onTurnOff={exitBulkMode}
-              />
-            ) : null}
-            {TABS.map((item) => (
-              <TabsContent key={item.value} value={item.value} className="tm-mt-0">
-                <JobCardList
-                  tab={item.value}
-                  filter={filter}
-                  sort={sort}
-                  bulkActive={bulkActive}
-                  selectedIds={selectedIds}
-                  onBulkSelectChange={handleBulkSelectChange}
-                  onAdAction={handleAdAction}
-                  onAdvertisementDetail={openDetailStats}
-                  onAdvertisementPreview={openPreview}
-                  onResetFilters={() => setFilter(EMPTY_JOBS_FILTER)}
+            <div className="tm-mx-auto tm-flex tm-w-full tm-max-w-[1300px] tm-flex-col">
+              <div className="tm-flex tm-flex-wrap tm-items-center tm-gap-4 tm-pt-8">
+                <JobsFilterV2
+                  className="tm-min-w-0 tm-flex-1 !tm-pt-0"
+                  value={filter}
+                  onChange={setFilter}
+                  recruiters={filterOptions.recruiters}
+                  managers={filterOptions.managers}
+                  departments={filterOptions.departments}
+                  sortValue={sort}
+                  sortOptions={sortOptions}
+                  onSortChange={(next) => setSort(next as JobSortKey)}
                 />
-              </TabsContent>
-            ))}
+                <Divider
+                  aria-orientation="vertical"
+                  className="tm-h-6 tm-w-0 tm-shrink-0 tm-self-center tm-border-t-0 tm-border-l"
+                />
+                <Button
+                  variant="tertiary"
+                  size="medium"
+                  className={
+                    bulkActive
+                      ? 'tm-shrink-0 tm-text-sm !tm-bg-teamio-dark/10'
+                      : 'tm-shrink-0 tm-text-sm'
+                  }
+                  aria-pressed={bulkActive}
+                  data-testid="job-listing-select-jobs"
+                  onClick={() => {
+                    if (bulkActive) {
+                      exitBulkMode()
+                      return
+                    }
+                    setBulkActive(true)
+                  }}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                    className="tm-size-4 tm-shrink-0"
+                  >
+                    <path
+                      d="M21 10.5V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H17.5"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      stroke="currentColor"
+                    />
+                    <path
+                      d="M9 11L12 14L22 4"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      stroke="currentColor"
+                    />
+                  </svg>
+                  Vybrat nábory
+                </Button>
+              </div>
+              {bulkActive ? (
+                <JobBulkAction
+                  className="tm-sticky tm-top-0 tm-z-20 tm-mt-4"
+                  selectedCount={visibleSelectedIds.length}
+                  totalCount={visibleCount}
+                  onSelectAllChange={handleSelectAll}
+                  onArchive={exitBulkMode}
+                  onTransfer={exitBulkMode}
+                  onTurnOff={exitBulkMode}
+                />
+              ) : null}
+              <div className="tm-flex tm-flex-col tm-gap-4 tm-pt-6">
+                {TABS.map((item) => (
+                  <TabsContent key={item.value} value={item.value} className="tm-mt-0">
+                    <JobCardList
+                      tab={item.value}
+                      filter={filter}
+                      sort={sort}
+                      bulkActive={bulkActive}
+                      selectedIds={selectedIds}
+                      onBulkSelectChange={handleBulkSelectChange}
+                      onAdAction={handleAdAction}
+                      onAdvertisementDetail={openDetailStats}
+                      onAdvertisementPreview={openPreview}
+                      onResetFilters={() => setFilter(EMPTY_JOBS_FILTER)}
+                    />
+                  </TabsContent>
+                ))}
+              </div>
+            </div>
           </div>
         </PageTemplate>
       </Tabs>
