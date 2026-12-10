@@ -1,13 +1,14 @@
 import {
   jobPortalLogoTypeFromChannel,
+  withJobDetailStatsResponseRates,
   type JobDetailStatsPublicationRow,
 } from '@teamio/starter/components'
 import { portalLabel } from './portals'
 import type { Job } from './types'
 
-/** One row per vystavení (ad × portal) of a nábor, for JobDetailStatsModalV2. */
+/** One row per vystavení (ad × portal) of a nábor, for JobDetailStatsModalV3. */
 export function toJobDetailStatsPlaces(job: Job): JobDetailStatsPublicationRow[] {
-  return job.ads.flatMap((ad) =>
+  const rows: JobDetailStatsPublicationRow[] = job.ads.flatMap((ad) =>
     ad.placements
       .filter((placement) => !placement.channelDisabled)
       .map((placement) => {
@@ -25,4 +26,5 @@ export function toJobDetailStatsPlaces(job: Job): JobDetailStatsPublicationRow[]
         }
       }),
   )
+  return withJobDetailStatsResponseRates(rows)
 }

@@ -6,7 +6,7 @@ import {
   EmptyJobSearch,
   JobBulkAction,
   JobCardV40,
-  JobDetailStatsModalV2,
+  JobDetailStatsModalV3,
   JobModalBoost,
   JobModalProlong,
   JobModalTop,
@@ -21,7 +21,6 @@ import {
   Typography,
   jobDetailStatsFixtureForPeriod,
   type JobDetailStatsPeriod,
-  type JobDetailStatsPublicationRow,
   type JobsFilterValue,
   type LeftMenuItemData,
 } from '@teamio/starter/components'
@@ -308,12 +307,10 @@ function JobListingDetailStatsModal({
   modal,
   onClose,
   onPeriodChange,
-  onPlaceAction,
 }: {
   modal: DetailStatsModalState | null
   onClose: () => void
   onPeriodChange: (period: JobDetailStatsPeriod) => void
-  onPlaceAction: (job: Job, action: JobAdAction, advertisementId?: string) => void
 }) {
   const fixture = modal
     ? jobDetailStatsFixtureForPeriod(modal.period, jobPublishedAt(modal.job))
@@ -322,16 +319,8 @@ function JobListingDetailStatsModal({
     ? { ...fixture.summary, places: modal ? toJobDetailStatsPlaces(modal.job) : [] }
     : undefined
 
-  function handlePlaceAction(action: JobAdAction) {
-    return (place: JobDetailStatsPublicationRow) => {
-      if (modal) {
-        onPlaceAction(modal.job, action, place.advertisementId)
-      }
-    }
-  }
-
   return (
-    <JobDetailStatsModalV2
+    <JobDetailStatsModalV3
       jobId={modal?.job.id ?? ''}
       jobTitle={modal?.job.title}
       open={modal !== null}
@@ -340,9 +329,6 @@ function JobListingDetailStatsModal({
       series={fixture.series}
       summary={summary}
       onPeriodChange={onPeriodChange}
-      onRepublish={handlePlaceAction('prolong')}
-      onExtend={handlePlaceAction('prolong')}
-      onHighlight={handlePlaceAction('boost')}
       onOpenChange={(open) => {
         if (!open) {
           onClose()
@@ -416,15 +402,6 @@ export function JobListingPage() {
 
   function handleAdAction(job: Job, action: JobAdAction) {
     setModal(openAdAction(job, action))
-  }
-
-  function handlePlaceAction(job: Job, action: JobAdAction, advertisementId?: string) {
-    setDetailStats(null)
-    setModal(
-      advertisementId
-        ? { job, action, advertisementIds: [advertisementId] }
-        : openAdAction(job, action),
-    )
   }
 
   function openDetailStats(job: Job) {
@@ -573,7 +550,6 @@ export function JobListingPage() {
         onPeriodChange={(period) =>
           setDetailStats((current) => (current ? { ...current, period } : null))
         }
-        onPlaceAction={handlePlaceAction}
       />
       <JobListingPreviewModal modal={preview} onClose={() => setPreview(null)} />
     </>
